@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>画像リンク一括変換ツール</title>
+<style>
+/* ═══════════════════════════════════════════════════
+   リセット / カスタムプロパティ
+   ═══════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:        #1B3A6B;
+  --navy-dark:   #0F2347;
+  --navy-light:  #E4EBF5;
+  --gold:        #C8A46A;
+  --gold-light:  #F5E9D3;
+  --gold-dark:   #A07840;
+  --white:       #FFFFFF;
+  --bg:          #F7F3EE;
+  --gray100:     #F5F5F5;
+  --gray200:     #E5E5E5;
+  --gray300:     #D0D0D0;
+  --gray400:     #AAAAAA;
+  --gray600:     #666666;
+  --text:        #1A1A1A;
+  --green:       #1E8449;
+  --green-light: #D5F5E3;
+  --red:         #C0392B;
+  --red-light:   #FDECEA;
+  --radius:      14px;
+  --radius-sm:   10px;
+  --shadow:      0 2px 12px rgba(0,0,0,0.06);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ═══════════════════════════════════════════════════
+   ヒーローヘッダー
+   ═══════════════════════════════════════════════════ */
+.hero {
+  background: linear-gradient(160deg, var(--navy-dark) 0%, var(--navy) 60%, #2A4E8C 100%);
+  padding: 36px 20px 30px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; top: -30px; right: -30px;
+  width: 170px; height: 170px; border-radius: 50%;
+  background: rgba(200,164,106,0.08);
+}
+.hero::after {
+  content: '';
+  position: absolute; bottom: -20px; left: -20px;
+  width: 100px; height: 100px; border-radius: 50%;
+  background: rgba(200,164,106,0.05);
+}
+.hero-badge {
+  display: inline-block;
+  background: var(--gold);
+  color: var(--navy-dark);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  padding: 4px 16px; border-radius: 20px;
+  margin-bottom: 14px;
+  position: relative; z-index: 1;
+}
+.hero h1 {
+  font-size: 24px; font-weight: 800; color: var(--white);
+  line-height: 1.4; letter-spacing: -0.02em;
+  margin-bottom: 10px;
+  position: relative; z-index: 1;
+}
+.hero h1 span { color: var(--gold); }
+.hero-sub {
+  color: rgba(255,255,255,0.65);
+  font-size: 12px; line-height: 1.7;
+  position: relative; z-index: 1;
+}
+
+/* ═══════════════════════════════════════════════════
+   メインコンテンツ
+   ═══════════════════════════════════════════════════ */
+.content {
+  padding: 20px 16px 140px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* ═══════════════════════════════════════════════════
+   カードコンポーネント
+   ═══════════════════════════════════════════════════ */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.card-hdr {
+  background: var(--navy);
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-badge {
+  background: var(--gold);
+  color: var(--navy-dark);
+  font-size: 10px; font-weight: 800;
+  width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.card-title {
+  color: var(--white);
+  font-size: 13px; font-weight: 700;
+}
+.card-body {
+  padding: 16px;
+}
+
+/* ═══════════════════════════════════════════════════
+   テキストエリア（入力欄）
+   ═══════════════════════════════════════════════════ */
+.input-ta {
+  width: 100%;
+  min-height: 180px;
+  border: 2px solid var(--gray200);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-size: 13px;
+  font-family: inherit;
+  line-height: 1.8;
+  resize: vertical;
+  transition: border-color 0.2s, background 0.2s;
+  background: var(--gray100);
+  color: var(--text);
+  -webkit-appearance: none;
+}
+.input-ta:focus {
+  outline: none;
+  border-color: var(--gold);
+  background: var(--white);
+}
+.input-ta::placeholder {
+  color: var(--gray400);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* ペーストボタン行 */
+.paste-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.paste-btn {
+  flex: 1;
+  padding: 10px 8px;
+  background: var(--navy-light);
+  color: var(--navy);
+  font-size: 12px; font-weight: 700;
+  font-family: inherit;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.paste-btn:active {
+  transform: scale(0.96);
+  background: #d0dced;
+}
+.input-clear-btn {
+  padding: 10px 16px;
+  background: var(--gray100);
+  color: var(--gray600);
+  font-size: 12px; font-weight: 600;
+  font-family: inherit;
+  border: 1.5px solid var(--gray300);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.input-clear-btn:active {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--gray600);
+  margin-top: 8px;
+  line-height: 1.7;
+}
+
+/* ═══════════════════════════════════════════════════
+   設定カード：オプションボタン
+   ═══════════════════════════════════════════════════ */
+.setting-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray600);
+  margin-bottom: 8px;
+  letter-spacing: 0.02em;
+}
+.setting-label:not(:first-child) {
+  margin-top: 16px;
+}
+.option-row {
+  display: flex;
+  gap: 8px;
+}
+.option-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 4px;
+  border: 2px solid var(--gray200);
+  border-radius: 8px;
+  background: var(--white);
+  font-size: 11px; font-weight: 600;
+  font-family: inherit;
+  color: var(--gray600);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.option-btn.active {
+  border-color: var(--gold);
+  background: var(--gold-light);
+  color: var(--gold-dark);
+  font-weight: 700;
+}
+.option-btn:active {
+  transform: scale(0.95);
+}
+
+/* ═══════════════════════════════════════════════════
+   変換ボタン
+   ═══════════════════════════════════════════════════ */
+.convert-btn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--gold-dark) 0%, var(--gold) 100%);
+  color: var(--white);
+  font-size: 16px; font-weight: 800;
+  font-family: inherit;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.25s;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 16px rgba(200,164,106,0.35);
+  margin: 20px 0 24px;
+  -webkit-appearance: none;
+  position: relative;
+  overflow: hidden;
+}
+.convert-btn:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 8px rgba(200,164,106,0.25);
+}
+.convert-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.convert-btn .btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  transform: scale(0);
+  animation: ripple 0.5s ease-out;
+  pointer-events: none;
+}
+@keyframes ripple {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════
+   結果カウンター
+   ═══════════════════════════════════════════════════ */
+.result-counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  background: var(--navy-dark);
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+.rc-label {
+  font-size: 12px;
+  color: rgba(255,255,255,0.7);
+  font-weight: 600;
+}
+.rc-num {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+/* ═══════════════════════════════════════════════════
+   結果カード（個別）
+   ═══════════════════════════════════════════════════ */
+.result-item {
+  background: var(--white);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  margin-bottom: 12px;
+  overflow: hidden;
+  animation: fadeSlideIn 0.35s ease forwards;
+  opacity: 0;
+}
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.result-item.error {
+  border-left: 3px solid var(--red);
+}
+
+/* 結果ヘッダー */
+.ri-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--gray100);
+  border-bottom: 1px solid var(--gray200);
+}
+.result-item.error .ri-header {
+  background: var(--red-light);
+}
+.ri-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ri-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--navy);
+  color: var(--white);
+  font-size: 10px; font-weight: 700;
+  min-width: 22px; height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+.ri-badge.err {
+  background: var(--red);
+}
+
+/* 個別コピーボタン */
+.ri-copy {
+  background: var(--navy);
+  color: var(--white);
+  font-size: 11px; font-weight: 700;
+  padding: 6px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+.ri-copy:active {
+  transform: scale(0.93);
+}
+.ri-copy.copied {
+  background: var(--green);
+}
+
+/* プレビュー */
+.ri-preview {
+  padding: 14px;
+  text-align: center;
+  background: #FAFAFA;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ri-preview img {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 6px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+.pv-err {
+  font-size: 11px;
+  color: var(--gray400);
+  padding: 16px;
+  display: block;
+}
+.pv-loading {
+  font-size: 11px;
+  color: var(--gray400);
+}
+
+/* コードブロック */
+.ri-code {
+  padding: 12px 14px;
+  background: var(--navy-dark);
+  font-size: 11.5px;
+  color: var(--gold-light);
+  font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+  word-break: break-all;
+  line-height: 1.65;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/* エラー */
+.ri-error-body {
+  padding: 14px;
+}
+.ri-error-url {
+  font-size: 11px;
+  color: var(--gray600);
+  word-break: break-all;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.ri-error-msg {
+  font-size: 12px;
+  color: var(--red);
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════
+   一括コピーバー（固定フッター）
+   ═══════════════════════════════════════════════════ */
+.copy-all-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(15,35,71,0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(200,164,106,0.2);
+  z-index: 100;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+.copy-all-bar.show {
+  transform: translateY(0);
+}
+.copy-all-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.copy-all-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.6);
+  white-space: nowrap;
+  min-width: 50px;
+  text-align: center;
+}
+.copy-all-btn {
+  flex: 1;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+  color: var(--white);
+  font-size: 15px; font-weight: 800;
+  font-family: inherit;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.04em;
+  -webkit-appearance: none;
+}
+.copy-all-btn:active {
+  transform: scale(0.97);
+}
+.copy-all-btn.copied {
+  background: linear-gradient(135deg, #1A7940, #27AE60);
+}
+
+/* ═══════════════════════════════════════════════════
+   トースト通知
+   ═══════════════════════════════════════════════════ */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  background: var(--green);
+  color: var(--white);
+  padding: 10px 24px;
+  border-radius: 24px;
+  font-size: 13px; font-weight: 700;
+  z-index: 1000;
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  white-space: nowrap;
+  pointer-events: none;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ═══════════════════════════════════════════════════
+   クリアボタン
+   ═══════════════════════════════════════════════════ */
+.clear-btn {
+  background: none;
+  border: 1.5px solid var(--gray400);
+  color: var(--gray600);
+  font-size: 12px; font-weight: 600;
+  padding: 10px 24px;
+  border-radius: 24px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  display: block;
+  margin: 20px auto 0;
+}
+.clear-btn:active {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ═══════════════════════════════════════════════════
+   入力件数カウンター
+   ═══════════════════════════════════════════════════ */
+.line-counter {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-dark);
+  text-align: right;
+  margin-top: 6px;
+  min-height: 16px;
+  transition: color 0.2s;
+}
+.line-counter.over {
+  color: var(--red);
+}
+
+/* ═══════════════════════════════════════════════════
+   空状態
+   ═══════════════════════════════════════════════════ */
+.empty-msg {
+  text-align: center;
+  padding: 28px 20px;
+  color: var(--gray400);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ═══════════════════════════════════════════════════
+   フッター注釈
+   ═══════════════════════════════════════════════════ */
+.footer-note {
+  margin-top: 32px;
+  padding: 16px;
+  background: var(--gold-light);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+}
+.footer-note p {
+  font-size: 11px;
+  color: var(--gold-dark);
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+/* ═══════════════════════════════════════════════════
+   ユーティリティ
+   ═══════════════════════════════════════════════════ */
+.hidden { display: none !important; }
+
+@media (min-width: 480px) {
+  .hero { padding: 44px 24px 36px; }
+  .hero h1 { font-size: 28px; }
+  .content { padding: 24px 20px 140px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     ヒーロー
+     ═══════════════════════════════════════════════════ -->
+<div class="hero">
+  <div class="hero-badge">便利ツール</div>
+  <h1>画像リンク<br><span>一括変換</span></h1>
+  <p class="hero-sub">
+    Google ドライブの共有リンクを<br>
+    UTAGE用の画像コードに一括変換
+  </p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     メインコンテンツ
+     ═══════════════════════════════════════════════════ -->
+<div class="content">
+
+  <!-- ────── 入力カード ────── -->
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-badge">1</span>
+      <span class="card-title">リンクを貼り付け</span>
+    </div>
+    <div class="card-body">
+      <textarea
+        id="inputLinks"
+        class="input-ta"
+        placeholder="Google ドライブの共有リンクを1行に1つずつ&#10;&#10;例：&#10;https://drive.google.com/file/d/xxxxx/view?usp=sharing&#10;https://drive.google.com/file/d/yyyyy/view?usp=sharing"
+      ></textarea>
+      <div class="paste-row">
+        <button class="paste-btn" id="pasteBtn">📋 クリップボードから追加</button>
+        <button class="input-clear-btn" id="inputClearBtn">消去</button>
+      </div>
+      <div class="line-counter" id="lineCounter"></div>
+      <p class="hint">1行に1つのリンクを入力（最大20件まで対応）</p>
+    </div>
+  </div>
+
+  <!-- ────── 設定カード ────── -->
+  <div class="card">
+    <div class="card-hdr">
+      <span class="card-badge">2</span>
+      <span class="card-title">出力設定</span>
+    </div>
+    <div class="card-body">
+      <p class="setting-label">画像の横幅</p>
+      <div class="option-row" id="widthOptions">
+        <button class="option-btn active" data-value="full">横幅いっぱい</button>
+        <button class="option-btn" data-value="medium">中サイズ</button>
+        <button class="option-btn" data-value="small">小サイズ</button>
+      </div>
+
+      <p class="setting-label">出力形式</p>
+      <div class="option-row" id="formatOptions">
+        <button class="option-btn active" data-value="img">画像タグ</button>
+        <button class="option-btn" data-value="url">リンクのみ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────── 変換ボタン ────── -->
+  <button id="convertBtn" class="convert-btn">
+    ✨ 変換する
+  </button>
+
+  <!-- ────── 結果エリア ────── -->
+  <div id="resultArea" class="hidden">
+    <div class="result-counter">
+      <span class="rc-label">変換結果</span>
+      <span class="rc-num" id="rcNum">0 / 0 件</span>
+    </div>
+    <div id="resultList"></div>
+    <button class="clear-btn" id="clearAllBtn">🔄 入力をクリアして最初から</button>
+  </div>
+
+  <!-- ────── 補足 ────── -->
+  <div class="footer-note">
+    <p>💡 画像が表示されない場合は、Google ドライブの共有設定を「リンクを知っている全員」に変更してください。</p>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     一括コピーバー
+     ═══════════════════════════════════════════════════ -->
+<div id="copyAllBar" class="copy-all-bar">
+  <div class="copy-all-inner">
+    <span class="copy-all-count" id="copyAllCount"></span>
+    <button class="copy-all-btn" id="copyAllBtn">全てまとめてコピー</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     トースト
+     ═══════════════════════════════════════════════════ -->
+<div id="toast" class="toast"></div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     スクリプト
+     ═══════════════════════════════════════════════════ -->
+<script>
+(function() {
+  'use strict';
+
+  /* ───────────────────────────────────────────────
+     状態管理
+  ─────────────────────────────────────────────── */
+  var results = [];
+  var settings = {
+    width:  'full',
+    format: 'img'
+  };
+
+  /* ───────────────────────────────────────────────
+     DOM 参照
+  ─────────────────────────────────────────────── */
+  var inputEl      = document.getElementById('inputLinks');
+  var lineCounter  = document.getElementById('lineCounter');
+  var convertBtn   = document.getElementById('convertBtn');
+  var resultArea   = document.getElementById('resultArea');
+  var resultList   = document.getElementById('resultList');
+  var rcNum        = document.getElementById('rcNum');
+  var copyAllBar   = document.getElementById('copyAllBar');
+  var copyAllBtn   = document.getElementById('copyAllBtn');
+  var copyAllCount = document.getElementById('copyAllCount');
+  var toastEl      = document.getElementById('toast');
+  var pasteBtn     = document.getElementById('pasteBtn');
+  var inputClearBtn= document.getElementById('inputClearBtn');
+  var clearAllBtn  = document.getElementById('clearAllBtn');
+
+  /* ───────────────────────────────────────────────
+     オプションボタン制御
+  ─────────────────────────────────────────────── */
+  var optionRows = document.querySelectorAll('.option-row');
+  for (var r = 0; r < optionRows.length; r++) {
+    (function(row) {
+      var btns = row.querySelectorAll('.option-btn');
+      for (var b = 0; b < btns.length; b++) {
+        btns[b].addEventListener('click', function() {
+          for (var x = 0; x < btns.length; x++) btns[x].classList.remove('active');
+          this.classList.add('active');
+          var rowId = row.id;
+          if (rowId === 'widthOptions')  settings.width  = this.dataset.value;
+          if (rowId === 'formatOptions') settings.format = this.dataset.value;
+        });
+      }
+    })(optionRows[r]);
+  }
+
+  /* ───────────────────────────────────────────────
+     入力行数カウンター
+  ─────────────────────────────────────────────── */
+  inputEl.addEventListener('input', updateLineCounter);
+
+  function updateLineCounter() {
+    var raw = inputEl.value.trim();
+    if (!raw) {
+      lineCounter.textContent = '';
+      lineCounter.classList.remove('over');
+      return;
+    }
+    var lines = raw.split(/[\n\r]+/).filter(function(l) { return l.trim().length > 0; });
+    var count = lines.length;
+    lineCounter.textContent = count + ' 件入力中';
+    if (count > 20) {
+      lineCounter.textContent = count + ' 件入力中（最大20件）';
+      lineCounter.classList.add('over');
+    } else {
+      lineCounter.classList.remove('over');
+    }
+  }
+
+  /* ───────────────────────────────────────────────
+     Google ドライブ ファイルID 抽出
+  ─────────────────────────────────────────────── */
+  function extractFileId(input) {
+    input = input.trim();
+    if (!input) return null;
+
+    var match;
+
+    // パターン1: /file/d/FILE_ID/
+    match = input.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (match) return match[1];
+
+    // パターン2: ?id=FILE_ID または &id=FILE_ID
+    match = input.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (match) return match[1];
+
+    // パターン3: googleusercontent.com/d/FILE_ID
+    match = input.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+    if (match) return match[1];
+
+    // パターン4: /thumbnail?id=FILE_ID
+    match = input.match(/\/thumbnail\?.*?id=([a-zA-Z0-9_-]+)/);
+    if (match) return match[1];
+
+    // パターン5: ファイルIDのみ（15文字以上の英数字+ハイフン+アンダースコア）
+    if (/^[a-zA-Z0-9_-]{15,}$/.test(input)) return input;
+
+    return null;
+  }
+
+  /* ───────────────────────────────────────────────
+     出力テキスト生成
+  ─────────────────────────────────────────────── */
+  function buildOutput(fileId) {
+    var imgUrl = 'https://lh3.googleusercontent.com/d/' + fileId;
+
+    if (settings.format === 'url') {
+      return imgUrl;
+    }
+
+    var style = '';
+    switch (settings.width) {
+      case 'full':
+        style = 'width:100%;height:auto;display:block;';
+        break;
+      case 'medium':
+        style = 'max-width:600px;width:100%;height:auto;display:block;margin:0 auto;';
+        break;
+      case 'small':
+        style = 'max-width:400px;width:100%;height:auto;display:block;margin:0 auto;';
+        break;
+      default:
+        style = 'width:100%;height:auto;display:block;';
+    }
+
+    return '<img src="' + imgUrl + '" style="' + style + '">';
+  }
+
+  /* ───────────────────────────────────────────────
+     変換メイン処理
+  ─────────────────────────────────────────────── */
+  convertBtn.addEventListener('click', function(e) {
+    // リップルエフェクト
+    var rect = this.getBoundingClientRect();
+    var ripple = document.createElement('span');
+    ripple.className = 'btn-ripple';
+    var size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+    ripple.style.top  = (e.clientY - rect.top - size / 2) + 'px';
+    this.appendChild(ripple);
+    setTimeout(function() { ripple.remove(); }, 500);
+
+    convert();
+  });
+
+  function convert() {
+    var raw = inputEl.value.trim();
+    if (!raw) {
+      showToast('リンクを入力してください', true);
+      return;
+    }
+
+    var lines = raw.split(/[\n\r]+/).map(function(l) { return l.trim(); }).filter(function(l) { return l.length > 0; });
+    if (lines.length === 0) {
+      showToast('リンクを入力してください', true);
+      return;
+    }
+    if (lines.length > 20) {
+      showToast('最大20件までです（現在 ' + lines.length + ' 件）', true);
+      return;
+    }
+
+    results = [];
+    var successCount = 0;
+
+    for (var i = 0; i < lines.length; i++) {
+      var fileId = extractFileId(lines[i]);
+      if (fileId) {
+        var output = buildOutput(fileId);
+        var previewUrl = 'https://lh3.googleusercontent.com/d/' + fileId;
+        results.push({
+          index: i + 1,
+          success: true,
+          output: output,
+          previewUrl: previewUrl,
+          original: lines[i]
+        });
+        successCount++;
+      } else {
+        results.push({
+          index: i + 1,
+          success: false,
+          output: null,
+          previewUrl: null,
+          original: lines[i]
+        });
+      }
+    }
+
+    renderResults(successCount, lines.length);
+  }
+
+  /* ───────────────────────────────────────────────
+     結果レンダリング
+  ─────────────────────────────────────────────── */
+  function renderResults(success, total) {
+    resultList.innerHTML = '';
+
+    for (var i = 0; i < results.length; i++) {
+      (function(r, idx) {
+        var card = document.createElement('div');
+        card.className = 'result-item' + (r.success ? '' : ' error');
+        card.style.animationDelay = (idx * 0.06) + 's';
+
+        if (r.success) {
+          // ヘッダー
+          var header = document.createElement('div');
+          header.className = 'ri-header';
+
+          var numSpan = document.createElement('span');
+          numSpan.className = 'ri-num';
+          var badge = document.createElement('span');
+          badge.className = 'ri-badge';
+          badge.textContent = r.index;
+          numSpan.appendChild(badge);
+          header.appendChild(numSpan);
+
+          var copyBtn = document.createElement('button');
+          copyBtn.className = 'ri-copy';
+          copyBtn.textContent = 'コピー';
+          copyBtn.addEventListener('click', function() {
+            copySingle(this, idx);
+          });
+          header.appendChild(copyBtn);
+          card.appendChild(header);
+
+          // プレビュー
+          var preview = document.createElement('div');
+          preview.className = 'ri-preview';
+
+          var img = document.createElement('img');
+          img.alt = '';
+          img.loading = 'lazy';
+          img.src = r.previewUrl;
+          img.onerror = function() {
+            this.parentElement.innerHTML = '<span class="pv-err">プレビューを読み込めません</span>';
+          };
+          preview.appendChild(img);
+          card.appendChild(preview);
+
+          // コード
+          var codeBlock = document.createElement('div');
+          codeBlock.className = 'ri-code';
+          codeBlock.textContent = r.output;
+          card.appendChild(codeBlock);
+
+        } else {
+          // エラーヘッダー
+          var errHeader = document.createElement('div');
+          errHeader.className = 'ri-header';
+          var errNum = document.createElement('span');
+          errNum.className = 'ri-num';
+          var errBadge = document.createElement('span');
+          errBadge.className = 'ri-badge err';
+          errBadge.textContent = r.index;
+          errNum.appendChild(errBadge);
+          errNum.appendChild(document.createTextNode(' 変換不可'));
+          errHeader.appendChild(errNum);
+          card.appendChild(errHeader);
+
+          // エラー本文
+          var errBody = document.createElement('div');
+          errBody.className = 'ri-error-body';
+
+          var errUrl = document.createElement('p');
+          errUrl.className = 'ri-error-url';
+          errUrl.textContent = r.original;
+          errBody.appendChild(errUrl);
+
+          var errMsg = document.createElement('p');
+          errMsg.className = 'ri-error-msg';
+          errMsg.textContent = 'Google ドライブの共有リンクを確認してください';
+          errBody.appendChild(errMsg);
+
+          card.appendChild(errBody);
+        }
+
+        resultList.appendChild(card);
+      })(results[i], i);
+    }
+
+    // カウンター更新
+    rcNum.textContent = success + ' / ' + total + ' 件';
+
+    // 結果エリア表示
+    resultArea.classList.remove('hidden');
+
+    // 一括コピーバー
+    if (success > 0) {
+      copyAllCount.textContent = success + '件';
+      copyAllBar.classList.add('show');
+    } else {
+      copyAllBar.classList.remove('show');
+    }
+
+    // 結果へスクロール
+    setTimeout(function() {
+      resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 180);
+  }
+
+  /* ───────────────────────────────────────────────
+     個別コピー
+  ─────────────────────────────────────────────── */
+  function copySingle(btn, index) {
+    var r = results[index];
+    if (!r || !r.success) return;
+
+    copyToClipboard(r.output).then(function() {
+      btn.textContent = '完了 ✓';
+      btn.classList.add('copied');
+      showToast('コピーしました');
+      setTimeout(function() {
+        btn.textContent = 'コピー';
+        btn.classList.remove('copied');
+      }, 2000);
+    }).catch(function() {
+      showToast('コピーに失敗しました', true);
+    });
+  }
+
+  /* ───────────────────────────────────────────────
+     一括コピー
+  ─────────────────────────────────────────────── */
+  copyAllBtn.addEventListener('click', function() {
+    var allOutputs = [];
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].success) allOutputs.push(results[i].output);
+    }
+    if (allOutputs.length === 0) return;
+
+    var text = allOutputs.join('\n');
+    var btn = copyAllBtn;
+
+    copyToClipboard(text).then(function() {
+      btn.textContent = 'コピー完了！ ✓';
+      btn.classList.add('copied');
+      showToast(allOutputs.length + '件をまとめてコピーしました');
+      setTimeout(function() {
+        btn.textContent = '全てまとめてコピー';
+        btn.classList.remove('copied');
+      }, 2500);
+    }).catch(function() {
+      showToast('コピーに失敗しました', true);
+    });
+  });
+
+  /* ───────────────────────────────────────────────
+     クリップボードから追加
+  ─────────────────────────────────────────────── */
+  pasteBtn.addEventListener('click', function() {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function(text) {
+        if (text && text.trim()) {
+          var current = inputEl.value;
+          inputEl.value = current + (current.trim() ? '\n' : '') + text.trim();
+          updateLineCounter();
+          showToast('追加しました');
+        } else {
+          showToast('クリップボードが空です', true);
+        }
+      }).catch(function() {
+        showToast('長押しペーストをお使いください', true);
+      });
+    } else {
+      showToast('長押しペーストをお使いください', true);
+    }
+  });
+
+  /* ───────────────────────────────────────────────
+     入力クリア
+  ─────────────────────────────────────────────── */
+  inputClearBtn.addEventListener('click', function() {
+    inputEl.value = '';
+    updateLineCounter();
+    inputEl.focus();
+  });
+
+  /* ───────────────────────────────────────────────
+     全体クリア
+  ─────────────────────────────────────────────── */
+  clearAllBtn.addEventListener('click', function() {
+    inputEl.value = '';
+    results = [];
+    resultList.innerHTML = '';
+    resultArea.classList.add('hidden');
+    copyAllBar.classList.remove('show');
+    updateLineCounter();
+    showToast('クリアしました');
+    setTimeout(function() {
+      inputEl.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 100);
+  });
+
+  /* ───────────────────────────────────────────────
+     クリップボード書き込み（フォールバック付き）
+  ─────────────────────────────────────────────── */
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    // フォールバック（古いブラウザ対応）
+    return new Promise(function(resolve, reject) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;';
+        document.body.appendChild(ta);
+
+        // iOS Safari 対策
+        var range = document.createRange();
+        range.selectNodeContents(ta);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        ta.setSelectionRange(0, text.length);
+
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) resolve(); else reject();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  /* ───────────────────────────────────────────────
+     トースト通知
+  ─────────────────────────────────────────────── */
+  var toastTimer = null;
+  function showToast(msg, isError) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.style.background = isError ? 'var(--red)' : 'var(--green)';
+    toastEl.classList.add('show');
+    toastTimer = setTimeout(function() {
+      toastEl.classList.remove('show');
+    }, 2200);
+  }
+
+})();
+</script>
+</body>
+</html>
